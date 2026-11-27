@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#14532d">
+<title>Daily Cash & Online Tracker</title>
+<style>
+:root{--green:#166534;--light:#f0fdf4;--red:#b91c1c;--ink:#17202a;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f6;color:var(--ink);font-family:Arial, sans-serif}
+header{background:#14532d;color:#fff;padding:18px 16px 16px}header h1{font-size:21px;margin:0 0 5px}header p{font-size:13px;margin:0;color:#dcfce7}
+main{max-width:720px;margin:auto;padding:14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 7px #00000008}
+.card .label{font-size:13px;color:var(--muted);margin-bottom:7px}.amount{font-size:23px;font-weight:700;overflow-wrap:anywhere}
+.negative{color:var(--red)!important}.positive{color:var(--green)}
+.smallcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.smallcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:12px;color:var(--muted)}
+.smallcard b{display:block;font-size:16px;color:var(--ink);margin-top:5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:13px}
+h2{font-size:17px;margin:0 0 13px}
+.typebar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.typebar button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:11px;font-weight:700}
+.typebar button.active{background:#dcfce7;border-color:#16a34a;color:#14532d}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;color:#111827}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.primary{width:100%;border:0;background:#166534;color:#fff;border-radius:10px;padding:13px;font-size:16px;font-weight:700;margin-top:14px}
+button.secondary{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;padding:10px;font-weight:700}
+button.danger{border:1px solid #fecaca;background:#fff1f2;color:#b91c1c;border-radius:8px;padding:7px 9px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.entry{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:10px}
+.entry:first-child{border-top:0}.entry-title{font-weight:700;font-size:14px}.entry-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.entry-right{text-align:right;min-width:120px}.entry-value{font-weight:700;font-size:14px}.entry-buttons{display:flex;gap:6px;justify-content:flex-end;margin-top:7px}
+.pill{display:inline-block;font-size:11px;padding:3px 7px;border-radius:20px;background:#f1f5f9;color:#475569;margin-left:5px}
+.empty{text-align:center;color:var(--muted);padding:18px 5px;font-size:14px}
+.note{font-size:12px;line-height:1.5;color:var(--muted);margin:9px 0 0}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+#restoreFile{display:none}
+@media(max-width:380px){.amount{font-size:19px}.entry-right{min-width:105px}}
+</style>
+</head>
+<body>
+<header><h1>Daily Cash & Online Tracker</h1><p>Apna daily paisa aur kharcha aasani se track karein</p></header>
+<main>
+  <section class="cards">
+    <div class="card"><div class="label">💵 Cash Balance</div><div id="cashBalance" class="amount">₹0.00</div></div>
+    <div class="card"><div class="label">📱 Online Balance</div><div id="onlineBalance" class="amount">₹0.00</div></div>
+  </section>
+  <section class="smallcards">
+    <div class="smallcard">Aaj ka kharcha<b id="todayExpense">₹0</b></div>
+    <div class="smallcard">Is mahine ka kharcha<b id="monthExpense">₹0</b></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formHeading">Nayi Entry</h2>
+    <div class="typebar">
+      <button type="button" id="expenseBtn" class="active" onclick="setType('expense')">➖ Kharcha</button>
+      <button type="button" id="incomeBtn" onclick="setType('income')">➕ Paisa Add</button>
+    </div>
+    <form id="entryForm">
+      <label for="entryDate">Date</label>
+      <input id="entryDate" type="date" required>
+      <label for="description">Details / Kis liye (Optional)</label>
+      <input id="description" type="text" maxlength="80" placeholder="Chahein to details likhein...">
+      <div class="grid">
+        <div><label for="cashAmount">Cash Amount (₹)</label><input id="cashAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+        <div><label for="onlineAmount">Online Amount (₹)</label><input id="onlineAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <p class="note" id="formHint">Jis madhyam se kharcha hua, uska amount bharein. Dono bhi bhar sakte hain.</p>
+      <button class="primary" id="saveBtn" type="submit">Entry Save Karein</button>
+      <button class="secondary" id="cancelEdit" type="button" style="display:none;width:100%;margin-top:8px" onclick="cancelEdit()">Edit Cancel Karein</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Transaction History</h2>
+    <label for="filterMonth">Month ke hisaab se dekhein</label>
+    <input type="month" id="filterMonth">
+    <div class="actions" style="margin-top:9px">
+      <button class="secondary" onclick="clearFilter()">Sabhi Entries</button>
+      <button class="secondary" onclick="exportCSV()">Excel/CSV Download</button>
+    </div>
+    <div id="history" style="margin-top:10px"></div>
+  </section>
+
+
+  <section class="panel">
+    <h2>PDF Reports</h2>
+    <label for="pdfDay">Daily PDF Report ki Date</label>
+    <input type="date" id="pdfDay">
+    <button class="primary" type="button" onclick="makeDailyPDF()">📄 Daily PDF Report Banayein</button>
+    <hr>
+    <label for="pdfMonth">Monthly PDF Report ka Month</label>
+    <input type="month" id="pdfMonth">
+    <button class="primary" type="button" onclick="makeMonthlyPDF()">📄 Monthly PDF Report Banayein</button>
+    <p class="note">Button dabane par print screen khulegi. Wahan printer ke badle “Save as PDF” select karke PDF phone mein save kar lein.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Backup & Restore</h2>
+    <div class="actions">
+      <button class="secondary" onclick="backupData()">📥 Backup Download</button>
+      <button class="secondary" onclick="document.getElementById('restoreFile').click()">📤 Backup Restore</button>
+    </div>
+    <input id="restoreFile" type="file" accept=".json,application/json">
+    <p class="note">Naye phone mein app kholkar Backup Restore karein. Backup file select karte hi purana data aa jayega. Sirf HTML file transfer karne se entries transfer nahi hoti.</p>
+  </section>
+  <p class="note" style="text-align:center">Aapka data isi phone ke browser mein save hota hai. Browser ka data clear karne ya app uninstall karne se pehle backup zaroor lein.</p>
+</main>
+<script>
+const KEY='daily_cash_online_tracker_v1';
+let data={entries:[]}, currentType='expense', editingId=null;
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>0?n:0};
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{"entries":[]}');if(x&&Array.isArray(x.entries))data=x;}catch(e){data={entries:[]};} $('entryDate').value=today();render();}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render();}
+function setType(type){currentType=type;$('expenseBtn').classList.toggle('active',type==='expense');$('incomeBtn').classList.toggle('active',type==='income');$('formHeading').textContent=type==='expense'?'Naya Kharcha':'Paisa Add Karein';$('saveBtn').textContent=editingId?'Changes Save Karein':(type==='expense'?'Kharcha Save Karein':'Paisa Add Karein');$('formHint').textContent=type==='expense'?'Jis madhyam se kharcha hua, uska amount bharein. Dono bhi bhar sakte hain.':'Cash ya online mein jitna paisa add hua hai, amount bharein. Dono bhi bhar sakte hain.';}
+function resetForm(){editingId=null;$('entryForm').reset();$('entryDate').value=today();$('cancelEdit').style.display='none';setType('expense');$('saveBtn').textContent='Kharcha Save Karein';}
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const desc=$('description').value.trim(),date=$('entryDate').value,cash=num($('cashAmount').value),online=num($('onlineAmount').value);if(!date){alert('Date select karein.');return;}if(cash===0&&online===0){alert('Cash ya Online amount zaroor bharein.');return;}
+const item={id:editingId||('t'+Date.now()+Math.random().toString(16).slice(2)),date,desc,type:currentType,cash:currentType==='expense'?-cash:cash,online:currentType==='expense'?-online:online,created:editingId?(data.entries.find(x=>x.id===editingId)?.created||Date.now()):Date.now()};
+if(editingId){const i=data.entries.findIndex(x=>x.id===editingId);if(i>=0)data.entries[i]=item;}else data.entries.push(item);
+save();resetForm();});
+function balances(){return data.entries.reduce((a,x)=>{a.cash+=Number(x.cash)||0;a.online+=Number(x.online)||0;return a;},{cash:0,online:0});}
+function render(){const b=balances();$('cashBalance').textContent=money(b.cash);$('onlineBalance').textContent=money(b.online);$('cashBalance').classList.toggle('negative',b.cash<0);$('onlineBalance').classList.toggle('negative',b.online<0);$('cashBalance').classList.toggle('positive',b.cash>=0);$('onlineBalance').classList.toggle('positive',b.online>=0);
+const t=today(),m=t.slice(0,7);const exp=data.entries.filter(x=>x.type==='expense');$('todayExpense').textContent=money(exp.filter(x=>x.date===t).reduce((s,x)=>s-Math.min(0,(+x.cash||0))-Math.min(0,(+x.online||0)),0));$('monthExpense').textContent=money(exp.filter(x=>x.date.startsWith(m)).reduce((s,x)=>s-Math.min(0,(+x.cash||0))-Math.min(0,(+x.online||0)),0));
+const filter=$('filterMonth').value;let list=[...data.entries].filter(x=>!filter||x.date.startsWith(filter)).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);$('history').innerHTML='';
+if(!list.length){$('history').innerHTML='<div class="empty">Abhi koi entry nahi hai.</div>';return;}
+list.forEach(x=>{const div=document.createElement('div');div.className='entry';const typ=x.type==='expense'?'Kharcha':'Paisa Add';const c=Number(x.cash)||0,o=Number(x.online)||0;const parts=[];if(c)parts.push('Cash '+(c<0?'-':'+')+money(Math.abs(c)));if(o)parts.push('Online '+(o<0?'-':'+')+money(Math.abs(o)));div.innerHTML='<div><div class="entry-title"></div><div class="entry-meta"></div></div><div class="entry-right"><div class="entry-value"></div><div class="entry-buttons"><button class="secondary">Edit</button><button class="danger">Delete</button></div></div>';div.querySelector('.entry-title').textContent=x.desc||'(No description)';div.querySelector('.entry-meta').textContent=x.date+' · '+typ;div.querySelector('.entry-value').textContent=parts.join(' | ');div.querySelector('.entry-value').classList.toggle('negative',x.type==='expense');div.querySelectorAll('button')[0].onclick=()=>editEntry(x.id);div.querySelectorAll('button')[1].onclick=()=>deleteEntry(x.id);$('history').appendChild(div);});
+}
+$('filterMonth').addEventListener('change',render);
+function clearFilter(){$('filterMonth').value='';render();}
+function editEntry(id){const x=data.entries.find(a=>a.id===id);if(!x)return;editingId=id;setType(x.type);$('entryDate').value=x.date;$('description').value=x.desc;$('cashAmount').value=Math.abs(Number(x.cash)||0)||'';$('onlineAmount').value=Math.abs(Number(x.online)||0)||'';$('cancelEdit').style.display='block';$('saveBtn').textContent='Changes Save Karein';$('formHeading').textContent='Entry Edit Karein';window.scrollTo({top:0,behavior:'smooth'});}
+function cancelEdit(){resetForm();}
+function deleteEntry(id){if(!confirm('Kya aap ye entry delete karna chahte hain?'))return;data.entries=data.entries.filter(x=>x.id!==id);save();if(editingId===id)resetForm();}
+function backupData(){const blob=new Blob([JSON.stringify({app:'Daily Cash Online Tracker',version:1,exported:new Date().toISOString(),entries:data.entries},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Daily_Tracker_Backup_'+today()+'.json';a.click();URL.revokeObjectURL(a.href);}
+$('restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!obj||!Array.isArray(obj.entries)||!obj.entries.every(x=>x&&typeof x.date==='string'&&typeof x.desc==='string'&&['expense','income'].includes(x.type)&&Number.isFinite(Number(x.cash))&&Number.isFinite(Number(x.online))))throw new Error('Invalid');if(!confirm('Restore karne se is phone ka current data replace ho jayega. Continue?'))return;data={entries:obj.entries};save();resetForm();alert('Backup successfully restore ho gaya.');}catch(err){alert('Backup file sahi nahi hai.');}finally{e.target.value='';}});
+function exportCSV(){const rows=[['Date','Type','Details','Cash','Online'],...data.entries.map(x=>[x.date,x.type==='expense'?'Expense':'Money In',x.desc,x.cash,x.online])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Daily_Tracker_'+today()+'.csv';a.click();URL.revokeObjectURL(a.href);}
+
+function fmtDate(d){if(!d)return '';const a=d.split('-');return a.length===3?a[2]+'/'+a[1]+'/'+a[0]:d;}
+function makeDailyPDF(){const d=$('pdfDay').value||today();makePDF(d,d,'Daily Report - '+fmtDate(d));}
+function makeMonthlyPDF(){const m=$('pdfMonth').value||today().slice(0,7);const start=m+'-01';const end=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');makePDF(start,end,'Monthly Report - '+m);}
+function makePDF(start,end,title){
+  const all=[...data.entries].sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+  const before=all.filter(x=>x.date<start);
+  const period=all.filter(x=>x.date>=start&&x.date<=end);
+  const sum=(arr,key,kind)=>arr.filter(x=>kind==='in'?x.type==='income':x.type==='expense').reduce((v,x)=>v+Math.abs(Number(x[key])||0),0);
+  const openCash=before.reduce((v,x)=>v+(Number(x.cash)||0),0),openOnline=before.reduce((v,x)=>v+(Number(x.online)||0),0);
+  const cashIn=sum(period,'cash','in'),onlineIn=sum(period,'online','in'),cashOut=sum(period,'cash','out'),onlineOut=sum(period,'online','out');
+  const closeCash=openCash+cashIn-cashOut,closeOnline=openOnline+onlineIn-onlineOut;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=period.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+fmtDate(x.date)+'</td><td>'+esc(x.desc)+'</td><td>'+(x.type==='income'?'Paisa Add':'Kharcha')+'</td><td class="num">'+(Number(x.cash)?money(Math.abs(Number(x.cash))):'-')+'</td><td class="num">'+(Number(x.online)?money(Math.abs(Number(x.online))):'-')+'</td></tr>').join('');
+  const w=window.open('','_blank');if(!w){alert('Popup block ho gaya. Chrome mein is site ke popups allow karein aur dobara try karein.');return;}
+  const html='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+
+  'body{font-family:Arial,sans-serif;color:#111;margin:24px;font-size:12px}h1{text-align:center;font-size:21px;margin:0 0 5px}.sub{text-align:center;color:#444;margin-bottom:20px}.meta{display:flex;justify-content:space-between;margin:12px 0 16px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.box{border:1px solid #999;padding:9px}.box b{display:block;margin-bottom:5px}.section{font-weight:bold;margin:15px 0 7px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #999;padding:7px 6px;text-align:left}th{background:#eee}.num{text-align:right;white-space:nowrap}.totals{margin-top:14px;width:100%;border-collapse:collapse}.totals td{padding:7px}.negative{color:#b00020}.foot{margin-top:22px;color:#555;font-size:10px;text-align:center}@media print{body{margin:12mm}.noprint{display:none}}'+
+  '</style></head><body><h1>Daily Cash & Online Tracker</h1><div class="sub">'+esc(title)+'</div><div class="meta"><span>Period: '+fmtDate(start)+' to '+fmtDate(end)+'</span><span>Generated: '+fmtDate(today())+'</span></div>'+
+  '<div class="section">Balance Summary</div><div class="summary">'+
+  '<div class="box"><b>Cash</b>Opening: '+money(openCash)+'<br>Added: '+money(cashIn)+'<br>Expense: '+money(cashOut)+'<br><b>Closing: <span class="'+(closeCash<0?'negative':'')+'">'+money(closeCash)+'</span></b></div>'+
+  '<div class="box"><b>Online</b>Opening: '+money(openOnline)+'<br>Added: '+money(onlineIn)+'<br>Expense: '+money(onlineOut)+'<br><b>Closing: <span class="'+(closeOnline<0?'negative':'')+'">'+money(closeOnline)+'</span></b></div></div>'+
+  '<div class="section">Transaction Details</div><table><thead><tr><th>#</th><th>Date</th><th>Details</th><th>Type</th><th>Cash (₹)</th><th>Online (₹)</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" style="text-align:center">Is period mein koi entry nahi hai.</td></tr>')+'</tbody></table>'+
+  '<table class="totals"><tr><td><b>Total Cash Added</b></td><td class="num">'+money(cashIn)+'</td><td><b>Total Online Added</b></td><td class="num">'+money(onlineIn)+'</td></tr><tr><td><b>Total Cash Expense</b></td><td class="num">'+money(cashOut)+'</td><td><b>Total Online Expense</b></td><td class="num">'+money(onlineOut)+'</td></tr></table>'+
+  '<div class="foot">This is a computer-generated personal expense statement.</div><div class="noprint" style="text-align:center;margin-top:18px"><button onclick="window.print()">Print / Save as PDF</button></div>'+
+  '<script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
+  w.document.open();w.document.write(html);w.document.close();
+}
+
+$('pdfDay').value=today();$('pdfMonth').value=today().slice(0,7);
+load();
+</script>
+</body>
+</html>
